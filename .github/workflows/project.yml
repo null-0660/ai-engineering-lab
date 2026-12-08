@@ -1,0 +1,27 @@
+name: Project CI
+
+on:
+  push:
+    branches: [main]
+    paths: ["notes/**", "notesight/**", ".github/workflows/project.yml"]
+  workflow_dispatch:
+
+jobs:
+  build-report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Analyze notes and build report
+        run: python -m notesight.report --notes notes --out output
+      - name: Show summary
+        run: |
+          echo "## NoteSight report" >> "$GITHUB_STEP_SUMMARY"
+          python -c "import json;d=json.load(open('output/report.json',encoding='utf-8'));[print(f'- {r[\"title\"]}: {r[\"words\"]} words, {len(r[\"questions\"])} questions') for r in d]" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: notesight-report
+          path: output/
